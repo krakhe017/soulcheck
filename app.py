@@ -1682,28 +1682,20 @@ async def _adyen_run_async(url: str, ccx: str, proxy_url=None):
         page = await context.new_page()
         adyen_result = {"resultCode": "", "reason": "", "redirectUrl": "", "thankyouUrl": ""}
 
-        async def handle_response(resp):
+    async def handle_response(resp):
             try:
                 u = resp.url
                 if "checkoutshopper" in u and ("/payments" in u or "/payments/details" in u):
-                    try:
-                        body = await resp.text()
-                        if "resultCode" in body:
-                            try:
-                                j = json.loads(body)
-                                if isinstance(j, dict):
-                                    adyen_result["resultCode"] = j.get("resultCode", "") or adyen_result["resultCode"]
-                                    adyen_result["reason"] = j.get("refusalReason", "") or adyen_result["reason"]
-                                    adyen_result["redirectUrl"] = j.get("redirectUrl", "") or adyen_result["redirectUrl"]
-                            except Exception:
-                                m = re.search(r'"resultCode"\s*:\s*"([^"]+)"', body)
-                                if m:
-                                    adyen_result["resultCode"] = m.group(1)
-                                m2 = re.search(r'"refusalReason"\s*:\s*"([^"]+)"', body)
-                                if m2:
-                                    adyen_result["reason"] = m2.group(1)
-                    except Exception:
-                        pass
+                    body = await resp.text()
+                    if "resultCode" in body:
+                        m = re.search(r'"resultCode"\s*:\s*"([^"]+)"', body)
+                        if m: adyen_result["resultCode"] = m.group(1)
+                        m2 = re.search(r'"refusalReason"\s*:\s*"([^"]+)"', body)
+                        if m2: adyen_result["reason"] = m2.group(1)
+                        m3 = re.search(r'"redirectUrl"\s*:\s*"([^"]+)"', body)
+                        if m3: adyen_result["redirectUrl"] = m3.group(1)
+            except Exception:
+                pass
             except Exception:
                 pass
 
@@ -1780,7 +1772,7 @@ async def _adyen_run_async(url: str, ccx: str, proxy_url=None):
                 try:
                     btn = await page.wait_for_selector(sel, timeout=4000)
                     if btn:
-                        await btn.click(force=True)
+                        await btn.click(force=True
                         donate_clicked = True
                         break
                 except Exception:
