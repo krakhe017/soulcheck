@@ -1699,13 +1699,13 @@ async def _adyen_run_async(url: str, ccx: str, proxy_url=None):
             except Exception:
                 pass
 
-        def _on_response(r):
+        
             try:
                 asyncio.create_task(handle_response(r))
             except Exception:
                 pass
 
-        page.on("response", _on_response)
+     page.on("response", lambda r: asyncio.create_task(handle_response(r)))
 
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=60000)
