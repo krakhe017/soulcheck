@@ -1780,7 +1780,7 @@ async def _adyen_run_async(url: str, ccx: str, proxy_url=None):
                 try:
                     btn = await page.wait_for_selector(sel, timeout=4000)
                     if btn:
-                        await btn.click(force=True
+                        await btn.click(force=True)
                         donate_clicked = True
                         break
                 except Exception:
