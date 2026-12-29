@@ -1078,7 +1078,7 @@ HTML_TEMPLATE = r"""
             copyToClipboard(txt);
         }
 
-        // ==================== ADYEN ====================
+                // ==================== ADYEN ====================
         async function startAdyen() {
             if (adyenRunning) { alert('Adyen ya en proceso'); return; }
             const url = document.getElementById('ady-url').value.trim();
@@ -1086,6 +1086,7 @@ HTML_TEMPLATE = r"""
                 .split(/\r?\n/).map(c => c.trim()).filter(Boolean).slice(0, 100);
             if (!url) { alert('Ingresa checkout URL'); return; }
             if (cards.length === 0) { alert('Ingresa al menos una card'); return; }
+
             adyenRunning = true;
             const prog = document.getElementById('ady-progress');
             const results = document.getElementById('ady-results');
@@ -1098,25 +1099,43 @@ HTML_TEMPLATE = r"""
             `;
             const itemsDiv = document.getElementById('ady-items');
             let done = 0;
+
             for (let card of cards) {
                 if (!adyenRunning) break;
                 try {
                     const proxyParam = workingProxies.length > 0 ? `&proxy=${encodeURIComponent(workingProxies[0].original)}` : '';
                     const res = await fetch(`/ady?key=souldakr_2026&url=${encodeURIComponent(url)}&cc=${encodeURIComponent(card)}${proxyParam}`);
-                    const data = await res.json();
+
+                    const rawText = await res.text();
+                    let data = {};
+                    try {
+                        data = JSON.parse(rawText);
+                    } catch (parseErr) {
+                        data = {
+                            status: 'ERROR',
+                            response: rawText ? rawText.slice(0, 220) : `HTTP ${res.status} (respuesta no JSON)`
+                        };
+                    }
+
+                    const st = (data.status || 'UNKNOWN').toString().toUpperCase();
+                    const respText = data.response || data.message || data.error || '—';
+                    const tagClass = (st === 'CHARGED' || st.includes('APPROVED') || st === 'OK') ? 'ok' : 'bad';
+
                     const item = document.createElement('div');
                     item.className = 'r-item';
-                    item.innerHTML = `<div>💳 ${card}</div><div class="resp">${data.response || data.error || '—'}</div><span class="tag ${data.status==='CHARGED'?'ok':'bad'}">${data.status || 'UNKNOWN'}</span>`;
+                    item.innerHTML = `<div>💳 ${card}</div><div class="resp">${respText}</div><span class="tag ${tagClass}">${st}</span>`;
                     itemsDiv.appendChild(item);
                 } catch(err) {
                     const item = document.createElement('div');
                     item.className = 'r-item';
-                    item.innerHTML = `<div>💳 ${card}</div><div class="resp" style="color:var(--red)">${err.message}</div>`;
+                    item.innerHTML = `<div>💳 ${card}</div><div class="resp" style="color:var(--red)">${err.message}</div><span class="tag bad">ERROR</span>`;
                     itemsDiv.appendChild(item);
                 }
                 done++;
                 document.getElementById('ady-progress-count').textContent = `${done}/${cards.length}`;
+                itemsDiv.scrollTop = itemsDiv.scrollHeight;
             }
+
             adyenRunning = false;
             prog.style.display = 'none';
         }
